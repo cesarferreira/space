@@ -182,7 +182,7 @@ space --diff
 ```text
 Changes since 2 days ago
 
-Home       +3.0 GB used  (70.8 GB → 73.8 GB)
+/home/cesar  +3.0 GB used  (70.8 GB → 73.8 GB)
   Gradle         +2.0 GB
   npm          -500.0 MB
 ```
@@ -221,7 +221,7 @@ The JSON report uses byte counts and a versioned root schema:
   "schema_version": 1,
   "storage": [
     {
-      "name": "Home",
+      "name": "/home/cesar",
       "total_bytes": 150300000000,
       "used_bytes": 70800000000,
       "available_bytes": 79500000000,
@@ -244,7 +244,7 @@ remain stable.
 
 Containers generally cannot see the host's complete physical-disk topology.
 When `space` detects a container, it reports independently backed storage
-locations visible inside that environment—such as Home, Workspace, mounted
+locations visible inside that environment—such as `/home/<user>`, `/workspace`, mounted
 data, and the container root—and says so explicitly.
 
 It does not pretend those locations are physical disks.

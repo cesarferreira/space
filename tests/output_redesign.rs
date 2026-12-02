@@ -46,7 +46,7 @@ fn semantic_paths_belong_to_their_longest_mount_prefix() {
         std::path::Path::new("/home/cesarferreira/.cargo/registry"),
     );
 
-    assert_eq!(index.map(|i| report.storage[i].name.as_str()), Some("Home"));
+    assert_eq!(index.map(|i| report.storage[i].name.as_str()), Some("/home/cesarferreira"));
 }
 
 fn container_discovery() -> Discovery {
@@ -109,14 +109,14 @@ fn hybrid_output_is_compact_and_groups_semantic_children() {
     );
 
     let expected = concat!(
-        "Home               70.8 / 150.3 GB  47.1%  ██████░░░░░░  79.5 GB free\n\n",
+        "/home/cesarferreira     70.8 / 150.3 GB  47.1%  ██████░░░░░░  79.5 GB free\n\n",
         "  Developer     5.5 GB\n",
         "    Android     2.7 GB\n",
         "    Rust        1.9 GB\n",
         "  Other         65.3 GB\n\n",
-        "Workspace          95.7 / 549.6 GB  17.4%  ██░░░░░░░░░░  453.9 GB free\n",
-        "Container root     14.5 / 230.8 GB   6.3%  █░░░░░░░░░░░  216.3 GB free\n",
-        "Mounted data    41.0 KB / 315.9 GB   0.0%  ░░░░░░░░░░░░  315.9 GB free\n\n",
+        "/workspace              95.7 / 549.6 GB  17.4%  ██░░░░░░░░░░  453.9 GB free\n",
+        "Container root          14.5 / 230.8 GB   6.3%  █░░░░░░░░░░░  216.3 GB free\n",
+        "/mnt                 41.0 KB / 315.9 GB   0.0%  ░░░░░░░░░░░░  315.9 GB free\n\n",
         "4 system mounts hidden · --all details · --why explain\n",
         "⚠ Container environment: visible storage may not be physical disks.\n",
     );
@@ -183,7 +183,7 @@ fn container_output_contains_only_meaningful_storage_roles() {
 
     assert_eq!(
         names,
-        ["Home", "Workspace", "Container root", "Mounted data"]
+        ["/home/cesarferreira", "/workspace", "Container root", "/mnt"]
     );
     assert_eq!(report.hidden_mounts.len(), 4);
 }

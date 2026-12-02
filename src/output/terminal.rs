@@ -292,7 +292,7 @@ pub fn volume_headers(report: &StorageReport, options: RenderOptions) -> Vec<Str
         .map(|volume| volume.name.chars().count())
         .max()
         .unwrap_or(0)
-        .min(18);
+        .min(24);
     let capacity_width = report
         .storage
         .iter()
