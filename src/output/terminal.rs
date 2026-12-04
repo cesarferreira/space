@@ -56,7 +56,7 @@ fn colorize(text: &str, percent: f64) -> String {
     format!("\u{1b}[{code}m{text}\u{1b}[0m")
 }
 
-fn truncate(text: &str, width: usize) -> String {
+pub(crate) fn truncate(text: &str, width: usize) -> String {
     if text.chars().count() <= width {
         return text.to_owned();
     }
@@ -292,7 +292,7 @@ pub fn volume_headers(report: &StorageReport, options: RenderOptions) -> Vec<Str
         .map(|volume| volume.name.chars().count())
         .max()
         .unwrap_or(0)
-        .min(18);
+        .min(24);
     let capacity_width = report
         .storage
         .iter()

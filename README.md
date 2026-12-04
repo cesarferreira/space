@@ -93,6 +93,25 @@ space --why gradle
 space --why node_modules --top 10
 ```
 
+Analyze any folder: its size, its share of the volume, and its largest
+entries. Entries that `space` knows, such as a project's `node_modules` or the
+Cargo registry, are tagged with how to clean them:
+
+```bash
+space ~/code/my-app
+space . --top 20
+```
+
+```
+/home/me/code/my-app  1.9 GB
+1.4% of the 140.2 GB used on /home/me
+
+Largest entries
+  node_modules/  1.6 GB  node_modules · generated · space --clean node_modules
+  .git/        212.4 MB
+  src/          40.3 MB
+```
+
 Folder scans have a 30-second budget. The interactive overview shows disk
 capacity first, then updates each section as its folders finish scanning.
 Skip the scan for a capacity overview or set a different budget.
@@ -182,7 +201,7 @@ space --diff
 ```text
 Changes since 2 days ago
 
-Home       +3.0 GB used  (70.8 GB → 73.8 GB)
+/home/cesar  +3.0 GB used  (70.8 GB → 73.8 GB)
   Gradle         +2.0 GB
   npm          -500.0 MB
 ```
@@ -221,7 +240,7 @@ The JSON report uses byte counts and a versioned root schema:
   "schema_version": 1,
   "storage": [
     {
-      "name": "Home",
+      "name": "/home/cesar",
       "total_bytes": 150300000000,
       "used_bytes": 70800000000,
       "available_bytes": 79500000000,
@@ -244,7 +263,7 @@ remain stable.
 
 Containers generally cannot see the host's complete physical-disk topology.
 When `space` detects a container, it reports independently backed storage
-locations visible inside that environment—such as Home, Workspace, mounted
+locations visible inside that environment—such as `/home/<user>`, `/workspace`, mounted
 data, and the container root—and says so explicitly.
 
 It does not pretend those locations are physical disks.

@@ -69,20 +69,7 @@ fn volume_name(mount: &RawMount, container: bool) -> String {
         }
         .into();
     }
-    if target.starts_with("/home/") {
-        return "Home".into();
-    }
-    if target == std::path::Path::new("/workspace") {
-        return "Workspace".into();
-    }
-    if target == std::path::Path::new("/mnt") {
-        return "Mounted data".into();
-    }
-    target
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .into()
+    target.display().to_string()
 }
 fn view(m: &RawMount, reason: Option<&str>) -> MountView {
     let s = m.stats.clone().unwrap_or(crate::platform::FilesystemStats {
@@ -193,12 +180,17 @@ pub fn normalize_for_environment(d: Discovery, container: bool) -> StorageReport
         if !container && volume.representative_mount == std::path::Path::new("/") {
             return 0;
         }
-        match volume.name.as_str() {
-            "Home" => 0,
-            "Workspace" => 1,
-            "Container root" | "Main disk" => 2,
-            "Mounted data" => 3,
-            _ => 4,
+        let mount = &volume.representative_mount;
+        if mount.starts_with("/home/") {
+            0
+        } else if mount == std::path::Path::new("/workspace") {
+            1
+        } else if mount == std::path::Path::new("/") {
+            2
+        } else if mount == std::path::Path::new("/mnt") {
+            3
+        } else {
+            4
         }
     });
     let n = storage.len();
