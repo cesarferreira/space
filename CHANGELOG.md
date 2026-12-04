@@ -2,12 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.4.2] - 2026-11-27
+## [0.5.0] - 2026-12-04
+
+### 🚀 Features
+
+- Show live disk usage by category
 
 ### 🐛 Bug Fixes
 
-- Offer a sudo retry when `--empty-trash` cannot delete items due to macOS permissions.
+- Offer a sudo retry for macOS Trash permissions
 
+### 💼 Other
+
+- Analyze folders by path and show mount-based volume names ([#5](https://github.com/cesarferreira/space/issues/5))
 ## [0.4.1] - 2026-11-26
 
 ### ⚙️ Miscellaneous Tasks
