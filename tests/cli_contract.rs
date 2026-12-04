@@ -257,3 +257,49 @@ fn why_explains_categories_and_still_explains_mounts() {
     );
     std::fs::remove_dir_all(home).unwrap();
 }
+
+#[test]
+fn path_argument_analyzes_a_folder_and_tags_known_entries() {
+    let dir = scratch("path");
+    std::fs::create_dir_all(dir.join("app/node_modules/pkg")).unwrap();
+    std::fs::write(dir.join("app/package.json"), "{}").unwrap();
+    std::fs::write(
+        dir.join("app/node_modules/pkg/index.js"),
+        vec![b'x'; 64 * 1024],
+    )
+    .unwrap();
+    std::fs::write(dir.join("app/notes.txt"), "hi").unwrap();
+
+    let output = space()
+        .arg(dir.join("app"))
+        .env("HOME", &dir)
+        .output()
+        .unwrap();
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(text.contains("Largest entries"), "{text}");
+    let line = text
+        .lines()
+        .find(|l| l.contains("node_modules/"))
+        .unwrap_or_default();
+    assert!(line.contains("space --clean node_modules"), "{text}");
+    assert!(text.contains("notes.txt"), "{text}");
+
+    let missing = space().arg(dir.join("nope")).output().unwrap();
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("cannot read"));
+    assert!(
+        !space()
+            .arg(&dir)
+            .arg("--json")
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}

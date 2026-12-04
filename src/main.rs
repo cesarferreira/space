@@ -66,7 +66,7 @@ fn run_report(cli: &Cli) -> Result<app::Outcome> {
     if cli.no_scan || cli.json || options.ascii {
         return app::run(cli);
     }
-    if cli.why.is_none() && !cli.reclaimable && !cli.diff {
+    if cli.path.is_none() && cli.why.is_none() && !cli.reclaimable && !cli.diff {
         return if io::stdout().is_terminal() {
             dashboard::run(cli, options)
         } else {

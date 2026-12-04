@@ -1,5 +1,5 @@
 use clap::{ArgGroup, Parser};
-use std::time::Duration;
+use std::{path::PathBuf, time::Duration};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OutputMode {
@@ -40,19 +40,23 @@ fn percent(value: &str) -> Result<f64, String> {
 #[command(
     version,
     about,
-    group(ArgGroup::new("focus").args(["why", "reclaimable", "diff", "clean", "empty_trash"]).multiple(false)),
+    group(ArgGroup::new("focus").args(["path", "why", "reclaimable", "diff", "clean", "empty_trash"]).multiple(false)),
+    group(ArgGroup::new("detail").args(["path", "why"]).multiple(false)),
     group(ArgGroup::new("deletes").args(["clean", "empty_trash"]).multiple(false))
 )]
 pub struct Cli {
+    /// Analyze this folder: its size and largest entries
+    #[arg(value_name = "PATH", conflicts_with_all = ["json", "all", "no_scan", "fail_above"])]
+    pub path: Option<PathBuf>,
     /// Show every hidden or derived mount
     #[arg(long)]
     pub all: bool,
     /// Explain a mount, filesystem type, or folder category (such as gradle or trash)
     #[arg(long, value_name = "MOUNT_OR_CATEGORY")]
     pub why: Option<String>,
-    /// With --why: how many of the largest entries inside the category to list
-    #[arg(long, value_name = "N", requires = "why", default_value_t = 5)]
-    pub top: usize,
+    /// With PATH or --why: how many of the largest entries to list [default: 10 for PATH, 5 for --why]
+    #[arg(long, value_name = "N", requires = "detail")]
+    pub top: Option<usize>,
     /// List the space you could free, largest first
     #[arg(long)]
     pub reclaimable: bool,
@@ -92,7 +96,7 @@ impl Cli {
     }
 
     pub fn scan_mode(&self) -> ScanMode {
-        if self.no_scan || self.why.is_some() {
+        if self.no_scan || self.why.is_some() || self.path.is_some() {
             ScanMode::None
         } else {
             ScanMode::KnownPaths

@@ -93,6 +93,25 @@ space --why gradle
 space --why node_modules --top 10
 ```
 
+Analyze any folder: its size, its share of the volume, and its largest
+entries. Entries that `space` knows, such as a project's `node_modules` or the
+Cargo registry, are tagged with how to clean them:
+
+```bash
+space ~/code/my-app
+space . --top 20
+```
+
+```
+/home/me/code/my-app  1.9 GB
+1.4% of the 140.2 GB used on /home/me
+
+Largest entries
+  node_modules/  1.6 GB  node_modules · generated · space --clean node_modules
+  .git/        212.4 MB
+  src/          40.3 MB
+```
+
 Folder scans have a 30-second budget. The interactive overview shows disk
 capacity first, then updates each section as its folders finish scanning.
 Skip the scan for a capacity overview or set a different budget.

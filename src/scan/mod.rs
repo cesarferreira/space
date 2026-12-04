@@ -22,7 +22,7 @@ pub fn owning_volume_index(report: &StorageReport, path: &Path) -> Option<usize>
 
 /// The space a file takes on disk. Sparse files (such as Docker's virtual disk) count
 /// only their allocated blocks, like `du`.
-fn disk_usage(m: &fs::Metadata) -> u64 {
+pub(crate) fn disk_usage(m: &fs::Metadata) -> u64 {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;

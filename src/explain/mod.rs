@@ -151,3 +151,141 @@ pub(crate) fn category_with_progress(
     }
     Some(out)
 }
+
+/// Analyze a folder: its size, the volume it lives on, and its largest entries.
+/// Entries that are known folders (such as a Cargo `target`) are tagged with what they are.
+pub fn path(
+    report: &crate::model::StorageReport,
+    rules: &[crate::classify::Rule],
+    path: &std::path::Path,
+    top: usize,
+    deadline: Option<std::time::Instant>,
+) -> Result<String> {
+    use crate::{
+        classify::project_rule,
+        output::terminal::{format_bytes, format_estimate},
+        scan::{disk_usage, largest_entries, merge, project_kind},
+    };
+    let meta = std::fs::metadata(path)
+        .map_err(|e| anyhow::anyhow!("cannot read {}: {e}", path.display()))?;
+    let color = crate::output::terminal::detect_options().color;
+    let paint = |code: &str, text: String| {
+        if color {
+            format!("\u{1b}[{code}m{text}\u{1b}[0m")
+        } else {
+            text
+        }
+    };
+    let tag = |p: &std::path::Path| {
+        let rule = rules
+            .iter()
+            .find(|r| r.path == p)
+            .cloned()
+            .or_else(|| project_kind(p).map(|kind| project_rule(p.to_path_buf(), kind)))?;
+        let hint = rule
+            .clean_hint()
+            .map(|h| format!(" · {h}"))
+            .unwrap_or_default();
+        Some(format!(
+            "{} · {}{hint}",
+            rule.name,
+            rule.reclaimability.label()
+        ))
+    };
+
+    let (total, entries) = if meta.is_dir() {
+        std::fs::read_dir(path)
+            .map_err(|e| anyhow::anyhow!("cannot read {}: {e}", path.display()))?;
+        let entries = largest_entries(path, usize::MAX, deadline);
+        let total = entries
+            .iter()
+            .fold(crate::model::Estimate::exact(0), |sum, (_, e)| {
+                merge(&sum, e)
+            });
+        (total, entries)
+    } else {
+        (crate::model::Estimate::exact(disk_usage(&meta)), vec![])
+    };
+
+    let mut out = format!(
+        "{}  {}\n",
+        paint("1;36", path.display().to_string()),
+        paint("1;33", format_estimate(&total))
+    );
+    if let Some(t) = tag(path) {
+        out.push_str(&format!("{}\n", paint("35", t)));
+    }
+    if let Some(i) = crate::scan::owning_volume_index(report, path) {
+        let v = &report.storage[i];
+        let share = if v.used_bytes == 0 {
+            0.0
+        } else {
+            total.bytes as f64 * 100.0 / v.used_bytes as f64
+        };
+        out.push_str(&format!(
+            "{} of the {} used on {}\n",
+            paint("32", format!("{share:.1}%")),
+            format_bytes(v.used_bytes),
+            paint("1", v.name.clone())
+        ));
+    }
+    if !entries.is_empty() {
+        out.push_str(&format!("\n{}\n", paint("1;4", "Largest entries".into())));
+        let shown = &entries[..entries.len().min(top)];
+        let name = |p: &std::path::Path| {
+            let mut n = p
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            if p.is_dir() && !p.is_symlink() {
+                n.push('/');
+            }
+            n
+        };
+        let width = shown
+            .iter()
+            .map(|(p, _)| name(p).chars().count())
+            .max()
+            .unwrap_or(0)
+            .min(40);
+        let size_width = shown
+            .iter()
+            .map(|(_, e)| format_estimate(e).chars().count())
+            .max()
+            .unwrap_or(0);
+        for (p, e) in shown {
+            let label = format!(
+                "{:<width$}",
+                crate::output::terminal::truncate(&name(p), width)
+            );
+            let label = paint(
+                if label.trim_end().ends_with('/') {
+                    "34"
+                } else {
+                    "0"
+                },
+                label,
+            );
+            let line = format!(
+                "  {label}  {}  {}",
+                paint("33", format!("{:>size_width$}", format_estimate(e))),
+                tag(p).map(|t| paint("35", t)).unwrap_or_default()
+            );
+            out.push_str(line.trim_end());
+            out.push('\n');
+        }
+        if entries.len() > shown.len() {
+            out.push_str(&format!("  … and {} more\n", entries.len() - shown.len()));
+        }
+    }
+    if total.inaccessible_paths > 0 {
+        out.push_str(&format!(
+            "\n{} folders could not be read; sizes are lower bounds.\n",
+            total.inaccessible_paths
+        ));
+    } else if total.timed_out {
+        out.push_str("\nThe scan timed out; sizes are lower bounds. Raise --scan-timeout.\n");
+    }
+    Ok(out)
+}

@@ -56,7 +56,7 @@ fn colorize(text: &str, percent: f64) -> String {
     format!("\u{1b}[{code}m{text}\u{1b}[0m")
 }
 
-fn truncate(text: &str, width: usize) -> String {
+pub(crate) fn truncate(text: &str, width: usize) -> String {
     if text.chars().count() <= width {
         return text.to_owned();
     }

@@ -81,12 +81,33 @@ pub fn run_with_progress(cli: &Cli, notify: impl Fn(ScanProgress<'_>) + Sync) ->
         notify(ScanProgress::FolderFinished { rule, estimate });
     };
 
+    if let Some(path) = &cli.path {
+        let path = std::fs::canonicalize(path)
+            .map_err(|e| anyhow::anyhow!("cannot read {}: {e}", path.display()))?;
+        let rules = classify::home_dir()
+            .map(|home| classify::known_folders(&home, &mount_paths(&report)))
+            .unwrap_or_default()
+            .into_iter()
+            // Match the canonical PATH even when a known folder sits behind a symlink.
+            .map(|mut rule| {
+                rule.path = std::fs::canonicalize(&rule.path).unwrap_or(rule.path);
+                rule
+            })
+            .collect::<Vec<_>>();
+        let text = crate::explain::path(&report, &rules, &path, cli.top.unwrap_or(10), deadline)?;
+        return Ok(Outcome {
+            text,
+            warning: None,
+            exit_code: 0,
+        });
+    }
+
     if let Some(q) = &cli.why {
         let rules = classify::rules_for_query(&mount_paths(&report), q, Some(start + budget / 2));
         let text = match crate::explain::category_with_progress(
             &rules,
             q,
-            cli.top,
+            cli.top.unwrap_or(5),
             deadline,
             &on_finished,
         ) {

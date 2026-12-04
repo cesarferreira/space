@@ -46,7 +46,10 @@ fn semantic_paths_belong_to_their_longest_mount_prefix() {
         std::path::Path::new("/home/cesarferreira/.cargo/registry"),
     );
 
-    assert_eq!(index.map(|i| report.storage[i].name.as_str()), Some("/home/cesarferreira"));
+    assert_eq!(
+        index.map(|i| report.storage[i].name.as_str()),
+        Some("/home/cesarferreira")
+    );
 }
 
 fn container_discovery() -> Discovery {
@@ -183,7 +186,12 @@ fn container_output_contains_only_meaningful_storage_roles() {
 
     assert_eq!(
         names,
-        ["/home/cesarferreira", "/workspace", "Container root", "/mnt"]
+        [
+            "/home/cesarferreira",
+            "/workspace",
+            "Container root",
+            "/mnt"
+        ]
     );
     assert_eq!(report.hidden_mounts.len(), 4);
 }
